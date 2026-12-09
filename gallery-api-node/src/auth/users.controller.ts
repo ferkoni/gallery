@@ -1,4 +1,5 @@
-import { Body, Controller, HttpCode, Post } from "@nestjs/common";
+import { Body, Controller, Delete, HttpCode, Post } from "@nestjs/common";
+import { Public } from "../common/auth/public.decorator.js";
 import { AuthService, invalidCredentials } from "./auth.service.js";
 import { TokenService } from "./token.service.js";
 import { toUserJson, UserJson } from "../users/user.mapper.js";
@@ -17,6 +18,7 @@ export class UsersController {
 
   constructor(private readonly auth: AuthService, private readonly tokens: TokenService) {}
 
+  @Public()
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: LoginBody | null): Promise<LoginResponse> {
@@ -27,5 +29,11 @@ export class UsersController {
     const user = await this.auth.login(email.trim().toLowerCase(), password);
     const token = await this.tokens.issue(user);
     return { token, user: toUserJson(user) };
+  }
+
+  @Delete('logout')
+  @HttpCode(204)
+  logout(): void {
+    // Stub: step 7c rotates the user's jti.
   }
 }

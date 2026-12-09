@@ -1,7 +1,9 @@
 import { Controller, Get, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { Public } from '../common/auth/public.decorator.js';
 
 // Rails' HealthController#show. Unversioned, and needs no token.
+@Public()
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger(HealthController.name);
