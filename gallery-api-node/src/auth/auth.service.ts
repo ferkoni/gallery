@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 import bcrypt from "bcrypt";
 import { UserWithS3Credential } from "../users/user.mapper.js";
+import { randomUUID } from "node:crypto";
 
 @Injectable()
 export class AuthService {
@@ -18,7 +19,12 @@ export class AuthService {
       throw invalidCredentials();
     }
 
-    return user;
+    const jti = randomUUID();
+    return this.prisma.user.update({
+      where: {id: user.id},
+      data: { jti, updated_at: new Date() },
+      include: { s3_credential: true }
+    });
   }
 }
 
