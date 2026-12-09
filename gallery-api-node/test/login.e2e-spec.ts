@@ -208,4 +208,59 @@ describe('POST /api/v1/users/login', () => {
     const body = response.json<{ user: { data: { attributes: { s3_credential_configured: unknown } } } }>();
     expect(body.user.data.attributes.s3_credential_configured).toBe(true);
   });
+
+  it('updates jti value on success login', async () => {
+    const user = await createUser(prisma, {email: EMAIL, password: PASSWORD});
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: EMAIL, password: PASSWORD}}
+    });
+
+    const reloadedUser = await prisma.user.findUniqueOrThrow({where: {id: user.id}});
+    expect(user.jti).not.toEqual(reloadedUser.jti);
+  });
+
+  it('does not update jti on failed login', async () => {
+    const user = await createUser(prisma, {email: EMAIL, password: PASSWORD});
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: 'incorrect-email@email.com', password: PASSWORD}}
+    });
+
+    const reloadedUser = await prisma.user.findUniqueOrThrow({where: {id: user.id}});
+    expect(user.jti).toEqual(reloadedUser.jti);
+  });
+
+  // Rails' user.update!(jti: ...) also moves updated_at; the Prisma schema has no @updatedAt.
+  it('moves updated_at on success login', async () => {
+    const user = await createUser(prisma, {email: EMAIL, password: PASSWORD});
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: EMAIL, password: PASSWORD}}
+    });
+
+    const reloadedUser = await prisma.user.findUniqueOrThrow({where: {id: user.id}});
+    expect(reloadedUser.updated_at.getTime()).toBeGreaterThan(user.updated_at.getTime());
+  });
+
+  // The user is found and bcrypt runs, so this is the case where a rotation could slip in.
+  it('changes neither jti nor updated_at on a wrong password', async () => {
+    const user = await createUser(prisma, {email: EMAIL, password: PASSWORD});
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: EMAIL, password: 'wrong-password'}}
+    });
+
+    const reloadedUser = await prisma.user.findUniqueOrThrow({where: {id: user.id}});
+    expect(reloadedUser.jti).toBe(user.jti);
+    expect(reloadedUser.updated_at).toEqual(user.updated_at);
+  });
 });
