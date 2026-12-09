@@ -163,4 +163,26 @@ describe('POST /api/v1/users/login', () => {
 
     expect(response.statusCode).toBe(200);
   });
+
+  // Byte for byte as Rails renders it: token first, then UserSerializer's JSON:API document, with
+  // the id both as data.id (a string) and in the attributes (a number), in this key order.
+  it('returns the token and the user as Rails serializes it', async () => {
+    const user = await createUser(prisma, {email: EMAIL, password: PASSWORD});
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: EMAIL, password: PASSWORD}}
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toBe('application/json; charset=utf-8');
+    const body = response.json<{ token: unknown; user: unknown }>();
+    expect(Object.keys(body)).toEqual(['token', 'user']);
+    expect(typeof body.token).toBe('string');
+    expect(JSON.stringify(body.user)).toBe(
+      `{"data":{"id":"${String(user.id)}","type":"user",` +
+      `"attributes":{"id":${String(user.id)},"email":"${EMAIL}","s3_credential_configured":false}}}`
+    );
+  });
 });
