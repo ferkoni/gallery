@@ -185,4 +185,27 @@ describe('POST /api/v1/users/login', () => {
       `"attributes":{"id":${String(user.id)},"email":"${EMAIL}","s3_credential_configured":false}}}`
     );
   });
+
+  it('reports s3_credential_configured when the user has S3 credentials', async () => {
+    const user = await createUser(prisma, {email: EMAIL, password: PASSWORD});
+    // Login only checks that the row exists; it never decrypts these, so plain values do.
+    const now = new Date();
+    await prisma.s3Credential.create({
+      data: {
+        user_id: user.id, region: 'eu-west-1', bucket: 'a-bucket',
+        access_key_id: 'an-access-key', secret_access_key: 'a-secret-key',
+        created_at: now, updated_at: now
+      }
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: EMAIL, password: PASSWORD}}
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json<{ user: { data: { attributes: { s3_credential_configured: unknown } } } }>();
+    expect(body.user.data.attributes.s3_credential_configured).toBe(true);
+  });
 });
