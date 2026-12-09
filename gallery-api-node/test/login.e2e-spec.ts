@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaService } from "../src/prisma/prisma.service.js";
@@ -7,6 +8,12 @@ import { createTestApp } from "./support/app.js";
 const EMAIL = 'email@example.com';
 const PASSWORD = 'correct-password-12345';
 const INVALID_CREDENTIALS = '{"errors":["Invalid email or password"]}';
+
+// A hash Rails wrote: Ruby's bcrypt gem, Devise's production cost 12, version $2a$. Copied from
+// contract/src/support/fixtures.ts (PASSWORD_DIGEST and PASSWORD), which made it with
+//   bundle exec ruby -rbcrypt -e 'puts BCrypt::Password.create("contract-password-1", cost: 12)'
+const DEVISE_DIGEST = '$2a$12$AmkgFHkaWPZomEbP71zB9.Ofk1NxbPPnJMCBg6KgqIMdWi6VK52G6';
+const DEVISE_PASSWORD = 'contract-password-1';
 
 describe('POST /api/v1/users/login', () => {
   let app: NestFastifyApplication;
@@ -262,5 +269,25 @@ describe('POST /api/v1/users/login', () => {
     const reloadedUser = await prisma.user.findUniqueOrThrow({where: {id: user.id}});
     expect(reloadedUser.jti).toBe(user.jti);
     expect(reloadedUser.updated_at).toEqual(user.updated_at);
+  });
+
+  // The other tests hash with Node's bcrypt at cost 4. This one proves Node verifies the hashes
+  // Rails already stored, so users keep their passwords at cutover.
+  it('logs in with a password hash Devise wrote', async () => {
+    const now = new Date();
+    await prisma.user.create({
+      data: {
+        email: EMAIL, encrypted_password: DEVISE_DIGEST, jti: randomUUID(),
+        created_at: now, updated_at: now
+      }
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: EMAIL, password: DEVISE_PASSWORD}}
+    });
+
+    expect(response.statusCode).toBe(200);
   });
 });
