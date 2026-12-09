@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { AuthService, invalidCredentials } from "./auth.service.js";
+import { TokenService } from "./token.service.js";
 import { toUserJson, UserJson } from "../users/user.mapper.js";
 
 interface LoginBody {
@@ -14,7 +15,7 @@ export interface LoginResponse {
 @Controller('users')
 export class UsersController {
 
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService, private readonly tokens: TokenService) {}
 
   @Post('login')
   @HttpCode(200)
@@ -24,7 +25,7 @@ export class UsersController {
     if (typeof email !== 'string' || typeof password !== 'string') throw invalidCredentials();
 
     const user = await this.auth.login(email.trim().toLowerCase(), password);
-    const userJson = toUserJson(user);
-    return { token: 'placeholder', user: userJson };
+    const token = await this.tokens.issue(user);
+    return { token, user: toUserJson(user) };
   }
 }
