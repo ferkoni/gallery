@@ -14,3 +14,16 @@ export async function createTestApp(): Promise<NestFastifyApplication> {
   await app.getHttpAdapter().getInstance().ready();
   return app;
 }
+
+export async function logIn(app: NestFastifyApplication, {email, password}: {email: string, password: string}): Promise<string> {
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/v1/users/login',
+    payload: {user: {email, password}}
+  });
+
+  if (response.statusCode !== 200) {
+    throw new Error(`Login failed: ${response.statusCode.toString()} ${response.body}`);
+  }
+  return response.json<{ token: string }>().token;
+}
