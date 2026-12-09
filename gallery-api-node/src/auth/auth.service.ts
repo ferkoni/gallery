@@ -19,10 +19,15 @@ export class AuthService {
       throw invalidCredentials();
     }
 
-    const jti = randomUUID();
+    return this.rotateJti(user.id);
+  }
+
+  // Revokes every token the user holds, as Rails' user.update!(jti: SecureRandom.uuid) does on
+  // login and logout. Returns the saved user, so a new token carries the new jti.
+  rotateJti(id: bigint): Promise<UserWithS3Credential> {
     return this.prisma.user.update({
-      where: {id: user.id},
-      data: { jti, updated_at: new Date() },
+      where: {id},
+      data: { jti: randomUUID(), updated_at: new Date() },
       include: { s3_credential: true }
     });
   }

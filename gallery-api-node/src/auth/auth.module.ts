@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import type { Env } from "../config/env.schema.js";
 import { UsersController } from "./users.controller.js";
 import { AuthService } from "./auth.service.js";
 import { TokenService } from "./token.service.js";
+import { JwtAuthGuard } from "../common/auth/jwt-auth.guard.js";
 
 @Module({
   imports: [
@@ -19,6 +21,11 @@ import { TokenService } from "./token.service.js";
     }),
   ],
   controllers: [UsersController],
-  providers: [AuthService, TokenService]
+  providers: [
+    AuthService,
+    TokenService,
+    // Every route needs a token unless it is marked @Public().
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+  ]
 })
 export class AuthModule {}

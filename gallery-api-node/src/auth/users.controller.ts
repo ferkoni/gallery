@@ -1,5 +1,7 @@
 import { Body, Controller, Delete, HttpCode, Post } from "@nestjs/common";
 import { Public } from "../common/auth/public.decorator.js";
+import { CurrentUser } from "../common/auth/current-user.decorator.js";
+import type { User } from "../generated/prisma/client.js";
 import { AuthService, invalidCredentials } from "./auth.service.js";
 import { TokenService } from "./token.service.js";
 import { toUserJson, UserJson } from "../users/user.mapper.js";
@@ -33,7 +35,7 @@ export class UsersController {
 
   @Delete('logout')
   @HttpCode(204)
-  logout(): void {
-    // Stub: step 7c rotates the user's jti.
+  async logout(@CurrentUser() user: User): Promise<void> {
+    await this.auth.rotateJti(user.id);
   }
 }
