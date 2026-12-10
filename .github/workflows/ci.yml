@@ -290,10 +290,15 @@ jobs:
       #
       # --allow=GHSA-xxxx-xxxx-xxxx:YYYY-MM-DD ignores one advisory until a date, for an
       # advisory with no fixed release. Each entry is printed on every run, and fails again once
-      # its date passes. Keep the list the same in node-test. None at the moment (the last one,
-      # GHSA-fc5q-39xc-vjpf, was withdrawn on 2026-11-18). docs: agent-guardrails/npm-audit-allowlist.md.
+      # its date passes. Keep the list the same in node-test.
+      #
+      # GHSA-7589-6fvf-x4pw (high), effect <= 3.22.0: Prisma 7.10.1, the latest stable, pins
+      # effect 3.20.0 exactly in @prisma/config. Only the prisma CLI loads it, on our own
+      # prisma.config.ts; the app's runtime never does. Not in this package (the script says
+      # so on each run), but the list stays the same in both steps.
+      # docs: agent-guardrails/npm-audit-allowlist.md, deps-audit-2026-12.md.
       - name: Audit dependencies for known vulnerabilities
-        run: ../bin/npm-audit-allowlisted --audit-level=high
+        run: ../bin/npm-audit-allowlisted --audit-level=high --allow=GHSA-7589-6fvf-x4pw:2027-01-10
 
       - run: npm run lint
 
@@ -507,7 +512,7 @@ jobs:
 
       # Fails on a high or critical advisory, as app-lint does, with the same allowlist.
       - name: Audit dependencies for known vulnerabilities
-        run: ../bin/npm-audit-allowlisted --audit-level=high
+        run: ../bin/npm-audit-allowlisted --audit-level=high --allow=GHSA-7589-6fvf-x4pw:2027-01-10
 
       - run: npm run lint
 
