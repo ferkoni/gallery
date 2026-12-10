@@ -201,6 +201,57 @@ describe('DELETE /api/v1/users/logout', () => {
 
     expect(response.statusCode).toBe(204);
   });
+
+  // Build decision l: the guard checks scp and aud as warden-jwt_auth does, with no JWT-Aud
+  // header, so aud must be null or absent.
+  async function reloadedJti(): Promise<string> {
+    const reloadedUser = await prisma.user.findUniqueOrThrow({where: {id: user.id}});
+    return reloadedUser.jti;
+  }
+
+  function railsClaimsWithout(key: string): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(railsClaims(user)).filter(([name]) => name !== key));
+  }
+
+  it('refuses a token with the right signature and scp "admin", leaving the jti unchanged', async () => {
+    await logInAndReload();
+    const token = signToken({alg: 'HS256'}, railsClaims(user, {scp: 'admin'}));
+
+    const response = await logOut(`Bearer ${token}`);
+
+    expectUnauthorized(response);
+    expect(await reloadedJti()).toBe(user.jti);
+  });
+
+  it('refuses a token with the right signature and no scp, leaving the jti unchanged', async () => {
+    await logInAndReload();
+    const token = signToken({alg: 'HS256'}, railsClaimsWithout('scp'));
+
+    const response = await logOut(`Bearer ${token}`);
+
+    expectUnauthorized(response);
+    expect(await reloadedJti()).toBe(user.jti);
+  });
+
+  it('refuses a token with the right signature and aud "x", leaving the jti unchanged', async () => {
+    await logInAndReload();
+    const token = signToken({alg: 'HS256'}, railsClaims(user, {aud: 'x'}));
+
+    const response = await logOut(`Bearer ${token}`);
+
+    expectUnauthorized(response);
+    expect(await reloadedJti()).toBe(user.jti);
+  });
+
+  it('logs out with a token with no aud claim at all, as Rails does: 204 and the jti rotated', async () => {
+    await logInAndReload();
+    const token = signToken({alg: 'HS256'}, railsClaimsWithout('aud'));
+
+    const response = await logOut(`Bearer ${token}`);
+
+    expect(response.statusCode).toBe(204);
+    expect(await reloadedJti()).not.toBe(user.jti);
+  });
 });
 
 // @Public(): the routes that need no token still answer without one.
