@@ -62,6 +62,27 @@ describe('the login throttle', () => {
     expect(eleventh.statusCode).toBe(429);
   });
 
+  // Build decision c: Rails' 429 (step 1, #22), plus a standard Retry-After, and none of the
+  // library's own rate-limit headers.
+  it("answers the throttled attempt with Rails' plain-text 429 and a Retry-After", async () => {
+    for (let i = 1; i <= 5; i++) {
+      await attempt({email: `someone-${String(i)}@example.com`});
+    }
+
+    const response = await attempt({email: 'someone-else@example.com'});
+
+    expect(response.statusCode).toBe(429);
+    expect(response.headers['content-type']).toBe('text/plain');
+    expect(response.body).toBe('Retry later\n');
+    const retryAfter = Number(response.headers['retry-after']);
+    expect(Number.isInteger(retryAfter)).toBe(true);
+    expect(retryAfter).toBeGreaterThanOrEqual(1);
+    expect(retryAfter).toBeLessThanOrEqual(60);
+    const rateLimitHeaders = Object.keys(response.headers)
+      .filter((name) => name.startsWith('x-ratelimit-') || name.startsWith('retry-after-'));
+    expect(rateLimitHeaders).toEqual([]);
+  });
+
   // A deliberate difference: rack-attack would probably raise on a non-string email (a 500).
   // Node skips the email throttle for it rather than keying every such request together.
   it('does not count a non-string email, and does not answer 500 for it', async () => {
