@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { createUser, truncateAll } from "./support/db.js";
@@ -19,11 +19,13 @@ describe('POST /api/v1/users/login', () => {
   let app: NestFastifyApplication;
   let prisma: PrismaService;
 
-  beforeAll(async () => {
+  // A fresh app per test: the login throttle counts in memory, per app, so a shared app would
+  // carry one test's login attempts into the next.
+  beforeEach(async () => {
     app = await createTestApp();
     prisma = app.get(PrismaService);
   });
-  afterAll(() => app.close());
+  afterEach(() => app.close());
 
   beforeEach(() => truncateAll(prisma));
 

@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { User } from "../src/generated/prisma/client.js";
@@ -30,11 +30,13 @@ describe('the login token', () => {
   let prisma: PrismaService;
   let user: User;
 
-  beforeAll(async () => {
+  // A fresh app per test: the login throttle counts in memory, per app, so a shared app would
+  // carry one test's login attempts into the next.
+  beforeEach(async () => {
     app = await createTestApp();
     prisma = app.get(PrismaService);
   });
-  afterAll(() => app.close());
+  afterEach(() => app.close());
 
   beforeEach(async () => {
     await truncateAll(prisma);
