@@ -7,6 +7,8 @@ import { UsersController } from "./users.controller.js";
 import { AuthService } from "./auth.service.js";
 import { TokenService } from "./token.service.js";
 import { JwtAuthGuard } from "../common/auth/jwt-auth.guard.js";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { loginThrottlerOptions } from "./login-throttler.js";
 
 @Module({
   imports: [
@@ -19,6 +21,7 @@ import { JwtAuthGuard } from "../common/auth/jwt-auth.guard.js";
         verifyOptions: { algorithms: ['HS256'] },
       }),
     }),
+    ThrottlerModule.forRoot(loginThrottlerOptions),
   ],
   controllers: [UsersController],
   providers: [

@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, HttpCode, Post } from "@nestjs/common";
+import { Body, Controller, Delete, HttpCode, Post, UseGuards } from "@nestjs/common";
+import { ThrottlerGuard } from "@nestjs/throttler";
 import { Public } from "../common/auth/public.decorator.js";
 import { CurrentUser } from "../common/auth/current-user.decorator.js";
 import type { User } from "../generated/prisma/client.js";
@@ -21,6 +22,7 @@ export class UsersController {
   constructor(private readonly auth: AuthService, private readonly tokens: TokenService) {}
 
   @Public()
+  @UseGuards(ThrottlerGuard)
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: LoginBody | null): Promise<LoginResponse> {
