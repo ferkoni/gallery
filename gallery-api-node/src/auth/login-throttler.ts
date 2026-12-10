@@ -16,6 +16,7 @@ function loginEmail(context: ExecutionContext): string | undefined {
 }
 
 export const loginThrottlerOptions: ThrottlerModuleOptions = {
+  setHeaders: false,
   throttlers: [
     { name: 'login-ip', limit: 5, ttl: ONE_MINUTE },
     {

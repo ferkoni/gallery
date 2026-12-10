@@ -1,11 +1,12 @@
-import { Body, Controller, Delete, HttpCode, Post, UseGuards } from "@nestjs/common";
-import { ThrottlerGuard } from "@nestjs/throttler";
+import { Body, Controller, Delete, HttpCode, Post, UseFilters, UseGuards } from "@nestjs/common";
 import { Public } from "../common/auth/public.decorator.js";
 import { CurrentUser } from "../common/auth/current-user.decorator.js";
 import type { User } from "../generated/prisma/client.js";
 import { AuthService, invalidCredentials } from "./auth.service.js";
 import { TokenService } from "./token.service.js";
 import { toUserJson, UserJson } from "../users/user.mapper.js";
+import { LoginThrottlerGuard } from "./login-throttler.guard.js";
+import { LoginThrottlerFilter } from "./login-throttler.filter.js";
 
 interface LoginBody {
   user?: {email?: unknown; password?: unknown};
@@ -22,7 +23,8 @@ export class UsersController {
   constructor(private readonly auth: AuthService, private readonly tokens: TokenService) {}
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(LoginThrottlerGuard)
+  @UseFilters(LoginThrottlerFilter)
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: LoginBody | null): Promise<LoginResponse> {
