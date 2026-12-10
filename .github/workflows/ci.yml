@@ -701,7 +701,8 @@ jobs:
         run: |
           kill "$(cat "$RUNNER_TEMP/rails.pid")"
           entries=../gallery-app/ported-endpoints.json
-          pattern="(^| )($(jq -r 'map(gsub("[.*+?^${}()|\\[\\]\\\\]"; "\\\\\(.)")) | join("|")' "$entries"))( |$)"
+          # gsub's replacement sees the named captures as `.`, not the matched text: hence `c`.
+          pattern="(^| )($(jq -r 'map(gsub("(?<c>[.*+?^${}()|\\[\\]\\\\])"; "\\\(.c)")) | join("|")' "$entries"))( |$)"
           echo "Filter: $pattern"
           npx vitest run -t "$pattern" --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/node-only.json"
           jq -e --slurpfile e "$entries" '
