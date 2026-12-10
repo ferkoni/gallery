@@ -1,3 +1,5 @@
 [
-  "GET /health"
+  "GET /health",
+  "POST /api/v1/users/login",
+  "DELETE /api/v1/users/logout"
 ]

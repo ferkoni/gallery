@@ -279,11 +279,20 @@ A port of the Rails API in progress. It uses the same PostgreSQL and the schema 
 ```bash
 cd gallery-api-node
 npm ci                 # also runs prisma generate
-cp .env.example .env   # then replace USER:PASSWORD with POSTGRES_USER and POSTGRES_PASSWORD from gallery-api/.env
+cp .env.example .env   # then replace USER:PASSWORD with POSTGRES_USER and POSTGRES_PASSWORD from gallery-api/.env,
+                       # and set SECRET_KEY_BASE to the contents of gallery-api/tmp/local_secret.txt
 npm run start:dev      # http://localhost:4000
 ```
 
-Checks: `npm run lint && npm run typecheck && npx vitest run`. The tests need PostgreSQL running and read `.env`.
+`SECRET_KEY_BASE` must be the secret Rails uses, or each backend refuses the other's login tokens. Rails writes `tmp/local_secret.txt` the first time it boots in development.
+
+Checks: `npm run lint && npm run typecheck && npx vitest run`. The tests read `.env.test`, never `.env`, and truncate every table, so they use a database of their own, whose name must end in `_test`. Create it once:
+
+```bash
+cd gallery-api && POSTGRES_DB=gallery_api_node_test bin/rails db:prepare
+cd ../gallery-api-node
+cp .env.test.example .env.test   # then replace USER:PASSWORD as for .env
+```
 
 ### Frontend (`gallery-app/`)
 
