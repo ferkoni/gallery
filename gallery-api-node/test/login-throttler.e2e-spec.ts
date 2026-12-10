@@ -83,6 +83,35 @@ describe('the login throttle', () => {
     expect(rateLimitHeaders).toEqual([]);
   });
 
+  // Keyed to login, not to every request from the address (rack_attack_spec.rb's last example).
+  it('does not throttle other requests from an IP that is throttled on login', async () => {
+    const ip = '203.0.113.1';
+    await createUser(prisma, {email: EMAIL, password: PASSWORD});
+    const login = await app.inject({
+      method: 'POST',
+      url: '/api/v1/users/login',
+      payload: {user: {email: EMAIL, password: PASSWORD}},
+      remoteAddress: ip,
+    });
+    expect(login.statusCode).toBe(200);
+    const { token } = login.json<{ token: string }>();
+    for (let i = 1; i <= 4; i++) {
+      await attempt({email: `someone-${String(i)}@example.com`, ip});
+    }
+    const throttled = await attempt({email: 'someone-else@example.com', ip});
+    expect(throttled.statusCode).toBe(429);
+
+    const health = await app.inject({ method: 'GET', url: '/health', remoteAddress: ip });
+    expect(health.statusCode).toBe(200);
+    const logout = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/users/logout',
+      headers: { authorization: `Bearer ${token}` },
+      remoteAddress: ip,
+    });
+    expect(logout.statusCode).toBe(204);
+  });
+
   // A deliberate difference: rack-attack would probably raise on a non-string email (a 500).
   // Node skips the email throttle for it rather than keying every such request together.
   it('does not count a non-string email, and does not answer 500 for it', async () => {
