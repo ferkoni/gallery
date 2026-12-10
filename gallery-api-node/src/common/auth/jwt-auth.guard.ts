@@ -40,13 +40,17 @@ export class JwtAuthGuard implements CanActivate {
     // JwtModule's verifyOptions pin HS256, so alg none and HS512 fail here. Only jsonwebtoken's own
     // errors (bad signature, malformed, expired, not yet valid) mean a bad token; anything else is
     // a real error and propagates.
-    let claims: { sub?: unknown; jti?: unknown };
+    let claims: { sub?: unknown; jti?: unknown; scp?: unknown; aud?: unknown };
     try {
-      claims = await this.jwt.verifyAsync<{ sub?: unknown; jti?: unknown }>(token);
+      claims = await this.jwt.verifyAsync<typeof claims>(token);
     } catch (error) {
       if (error instanceof JsonWebTokenError) throw unauthorized();
       throw error;
     }
+
+    // Build decision l, warden-jwt_auth's check_valid_claims: scp must be the user scope, and aud
+    // must equal the JWT-Aud header, which nothing sends, so null or absent.
+    if (claims.scp !== 'user' || (claims.aud ?? null) !== null) throw unauthorized();
 
     // BigInt('abc') throws a SyntaxError, which would be a 500.
     if (typeof claims.sub !== 'string' || !/^\d+$/.test(claims.sub)) throw unauthorized();
